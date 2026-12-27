@@ -1,0 +1,23 @@
+# Dedicated Docker build for an authenticated, single-instance portfolio demo.
+FROM mcr.microsoft.com/dotnet/sdk:8.0-bookworm-slim AS dotnet-build
+WORKDIR /src
+COPY backend-dotnet/IntelliInspect.API/ ./
+RUN dotnet publish -c Release -o /publish
+FROM mcr.microsoft.com/dotnet/aspnet:8.0-bookworm-slim AS dotnet-runtime
+FROM python:3.11-slim-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends nginx libgomp1 libicu72 libssl3 zlib1g libkrb5-3 && rm -rf /var/lib/apt/lists/*
+COPY --from=dotnet-runtime /usr/share/dotnet /usr/share/dotnet
+ENV DOTNET_ROOT=/usr/share/dotnet PATH=/usr/share/dotnet:$PATH MPLBACKEND=Agg OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 NUMEXPR_NUM_THREADS=2 ASPNETCORE_URLS=http://127.0.0.1:5000 ML_SERVICE_URL=http://127.0.0.1:8000
+WORKDIR /app
+COPY ml-service/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir --only-binary=:all: numpy==1.26.4 -r /tmp/requirements.txt
+COPY --from=dotnet-build /publish /app/dotnet
+COPY ml-service/main.py /app/ml/main.py
+COPY src/index.html /usr/share/nginx/html/index.html
+COPY public/favicon.ico /usr/share/nginx/html/favicon.ico
+RUN sed -i 's|http://localhost:5000||g' /usr/share/nginx/html/index.html
+COPY sample-sensor-data.csv /usr/share/nginx/html/sample-sensor-data.csv
+COPY cloudrun/nginx.conf.template /app/nginx.conf.template
+COPY cloudrun/start.py /app/start.py
+EXPOSE 8080
+CMD ["python", "/app/start.py"]
