@@ -18,6 +18,10 @@ COPY public/favicon.ico /usr/share/nginx/html/favicon.ico
 RUN sed -i 's|http://localhost:5000||g' /usr/share/nginx/html/index.html
 COPY sample-sensor-data.csv /usr/share/nginx/html/sample-sensor-data.csv
 COPY cloudrun/nginx.conf.template /app/nginx.conf.template
+COPY cloudrun/public-nginx.conf.template /app/public-nginx.conf.template
+COPY cloudrun/public/ /usr/share/nginx/public-demo/
+COPY sample-sensor-data.csv /usr/share/nginx/public-demo/sample-sensor-data.csv
 COPY cloudrun/start.py /app/start.py
+ENV INTELLIINSPECT_PUBLIC_DEMO=1
 EXPOSE 8080
 CMD ["python", "/app/start.py"]

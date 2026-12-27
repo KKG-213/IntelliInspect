@@ -8,7 +8,9 @@ from urllib.request import urlopen
 
 port = int(os.environ.get("PORT", "8080"))
 assert 1 <= port <= 65535
-Path("/etc/nginx/sites-available/default").write_text(Path("/app/nginx.conf.template").read_text().replace("__PORT__", str(port)))
+public_demo = os.environ.get("INTELLIINSPECT_PUBLIC_DEMO", "0") == "1"
+config = "/app/public-nginx.conf.template" if public_demo else "/app/nginx.conf.template"
+Path("/etc/nginx/sites-available/default").write_text(Path(config).read_text().replace("__PORT__", str(port)))
 processes = []
 stopping = False
 
